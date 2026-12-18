@@ -84,12 +84,8 @@ static int vault_open(const char *path,struct fuse_file_info *fi){
     if(res<0){
         return res;
     }
-    //finally fi is used and its used to store the flags associated to the path
-    if((fi->flags&O_ACCMODE)!=O_RDONLY){
-        return -EROFS;
-    }
-    
-    int fd=open(fullpath,O_RDONLY);
+    //finally fi is used and its used to store the flags associated to the path 
+    int fd=open(fullpath,fi->flags);
     if(fd==-1){
         return -errno;
     }
@@ -118,12 +114,64 @@ static int vault_release(const char *path,struct fuse_file_info *fi){
     return 0;
 }
 
+static int vault_create(const char *path, mode_t mode, struct fuse_file_info *fi){
+    char fullpath[PATH_MAX];
+    int res=vault_fullpath(fullpath,path);
+
+    if(res<0){
+        return res;
+    }
+
+    int fd = open(fullpath,fi->flags | O_CREAT,mode);
+    if(fd==-1){
+        return -errno;
+    }
+    fi->fh=fd;
+    return 0;
+}
+
+static int vault_write(const char *path,const char *buf,size_t size,off_t offset,struct fuse_file_info *fi){
+    (void)path;
+    int fd=(int)fi->fh;
+    ssize_t r=pwrite(fd,buf,size,offset);
+    if(r==-1){
+        return -errno;
+    }
+    return (int)r;
+}
+
+static int vault_truncate(const char *path,off_t size,struct fuse_file_info *fi){
+    int r;
+    if(fi==NULL){
+        char fullpath[PATH_MAX];
+        int res=vault_fullpath(fullpath,path);
+        if(res<0){
+            return res;
+        }
+        r=truncate(fullpath,size);
+        if(r==-1){
+            return -errno;
+        }
+    }
+    else{
+        r=ftruncate((int)fi->fh,size);
+        if(r==-1){
+            return -errno;
+        }
+    }
+    return 0;
+
+}
+
 static struct fuse_operations vault_operations = {
     .getattr = vault_getattr,
     .readdir = vault_readdir,
     .open    = vault_open,
     .read    = vault_read,
     .release = vault_release,
+    .create  = vault_create,
+    .write   = vault_write,
+    .truncate= vault_truncate,
 };
 
 int main(int argc, char *argv[])
