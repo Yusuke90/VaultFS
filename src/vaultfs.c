@@ -1,3 +1,5 @@
+#define _GNU_SOURCE
+
 #define FUSE_USE_VERSION 31
 #define _FILE_OFFSET_BITS 64
 
@@ -163,6 +165,67 @@ static int vault_truncate(const char *path,off_t size,struct fuse_file_info *fi)
 
 }
 
+static int vault_unlink(const char *path){
+    char fullpath[PATH_MAX];
+    int res=vault_fullpath(fullpath,path);
+    if(res<0){
+        return res;
+    }
+    int r=unlink(fullpath);
+    if(r==-1){
+        return -errno;
+    }
+    return 0;
+}
+
+static int vault_mkdir(const char *path,mode_t mode){
+    char fullpath[PATH_MAX];
+    int res=vault_fullpath(fullpath,path);
+    if(res<0){
+        return res;
+    }
+    int r=mkdir(fullpath,mode);
+    if(r==-1){
+        return -errno;
+    }
+    return 0;
+}
+
+static int vault_rmdir(const char *path){
+    char fullpath[PATH_MAX];
+    int res=vault_fullpath(fullpath,path);
+    if(res<0){
+        return res;
+    }
+    int r=rmdir(fullpath);
+    if(r==-1){
+        return -errno;
+    }
+    return 0;
+}
+
+static int vault_rename(const char *oldpath,const char *newpath,unsigned int flags){
+    (void)flags;
+    char fulloldpath[PATH_MAX];
+    int res1=vault_fullpath(fulloldpath,oldpath);
+    if(res1<0){
+        return res1;
+    }
+
+    char fullnewpath[PATH_MAX];
+    int res2=vault_fullpath(fullnewpath,newpath);
+    if(res2<0){
+        return res2;
+    }
+
+    int r = renameat2(AT_FDCWD, fulloldpath,AT_FDCWD, fullnewpath, flags);
+    if(r==-1){
+        return -errno;
+    }
+
+    return 0;
+}
+
 static struct fuse_operations vault_operations = {
     .getattr = vault_getattr,
     .readdir = vault_readdir,
@@ -172,6 +235,10 @@ static struct fuse_operations vault_operations = {
     .create  = vault_create,
     .write   = vault_write,
     .truncate= vault_truncate,
+    .unlink  = vault_unlink,
+    .mkdir   = vault_mkdir,
+    .rmdir   = vault_rmdir,
+    .rename  = vault_rename,
 };
 
 int main(int argc, char *argv[])
