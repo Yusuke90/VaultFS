@@ -9,12 +9,13 @@
 #include <errno.h>
 #include <dirent.h>
 #include <sys/stat.h>
+#include <fcntl.h> //file control commands
 #include <limits.h>
 
 static char storage_path[PATH_MAX];
 
 static int vault_fullpath(char *fullpath,const char *path){ //helper fn concatenates path and storage path
-    int n = snprintf(fullpath,PATH_MAX,"%s%s",storage_path,path);
+    int n = snprintf(fullpath,PATH_MAX,"%s%s",storage_path,path); //returns number of bytes written
 
     if(n<0){
         return -EIO;
@@ -26,7 +27,7 @@ static int vault_fullpath(char *fullpath,const char *path){ //helper fn concaten
     return 0;
 }
 
-//one of the functions sent as a ptr to struct fuse ops gets attr of vault and the path needed
+//functions sent as a ptr to struct fuse ops gets attr of vault and the path needed
 static int vault_getattr(const char *path,struct stat *stbuf,struct fuse_file_info *fi){
     (void) fi;
     char fullpath[PATH_MAX];
@@ -35,7 +36,7 @@ static int vault_getattr(const char *path,struct stat *stbuf,struct fuse_file_in
         printf("path resolution(concatenation) in getattr failure");
         return res;
     }
-    if(lstat(fullpath,stbuf)==-1){
+    if(lstat(fullpath,stbuf)==-1){ //lstat is used to get the stats of the file using fullpath and puts it in stbuf
         return -errno;
     }
     return 0;
@@ -59,13 +60,13 @@ static int vault_readdir(const char *path, void *buf, fuse_fill_dir_t filler, of
     struct dirent *entry;
     while(1){/*readdir returns NULL for both EOF and error we use errno to distinguish*/
         errno=0;
-        entry=readdir(dir);
+        entry=readdir(dir); //readdir automatically advances the ptr
         if(entry==NULL){
             res= -errno;
             break;
         }
 
-        if(filler(buf,entry->d_name,NULL,0,0)!=0){
+        if(filler(buf,entry->d_name,NULL,0,0)!=0){ //fills the entries from dir into the buf
             break;
         }
     }
@@ -76,9 +77,53 @@ static int vault_readdir(const char *path, void *buf, fuse_fill_dir_t filler, of
     return res;
 }
 
+static int vault_open(const char *path,struct fuse_file_info *fi){
+    char fullpath[PATH_MAX];
+    int res=vault_fullpath(fullpath,path);
+
+    if(res<0){
+        return res;
+    }
+    //finally fi is used and its used to store the flags associated to the path
+    if((fi->flags&O_ACCMODE)!=O_RDONLY){
+        return -EROFS;
+    }
+    
+    int fd=open(fullpath,O_RDONLY);
+    if(fd==-1){
+        return -errno;
+    }
+
+    fi->fh=fd;
+    return 0;
+}
+
+static int vault_read(const char *path, char *buf,size_t size, off_t offset, struct fuse_file_info *fi){
+    (void) path;
+    int fd=(int)fi->fh;
+    ssize_t r=pread(fd,buf,size,offset); //returns the number of bytes read offset lets us read from anywhere in the file
+    if(r==-1){
+        return -errno;
+    }
+    return (int)r;
+}
+
+static int vault_release(const char *path,struct fuse_file_info *fi){
+    (void)path;
+    int fd=(int)fi->fh; 
+    int r=close(fd); //not closing the fd can cause number of open files limit to exceed 
+    if(r==-1){
+        return -errno;
+    }
+    return 0;
+}
+
 static struct fuse_operations vault_operations = {
     .getattr = vault_getattr,
     .readdir = vault_readdir,
+    .open    = vault_open,
+    .read    = vault_read,
+    .release = vault_release,
 };
 
 int main(int argc, char *argv[])
