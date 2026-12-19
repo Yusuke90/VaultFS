@@ -1,0 +1,6 @@
+-Iinclude
+-I/usr/include/fuse3
+-std=gnu11
+-D_FILE_OFFSET_BITS=64
+-Wall
+-Wextra
