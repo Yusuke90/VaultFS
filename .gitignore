@@ -1,0 +1,12 @@
+# Build artifacts
+/vaultfs
+/build/
+*.o
+
+# Runtime directories
+/storage/
+/mount/
+
+# Editor files
+.vscode/
+*.swp
