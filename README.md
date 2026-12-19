@@ -9,10 +9,10 @@ user-space encrypted filesystem in C using Linux FUSE.
 - Command-line argument handling
 - Backing directory resolution
 - Filesystem path translation and error handling
+- Passthrough filesystem operations
 
 ## Roadmap
 
-- Passthrough filesystem operations
 - Transparent file encryption and decryption
 - AES-256-GCM authenticated encryption
 - Password-based key derivation
