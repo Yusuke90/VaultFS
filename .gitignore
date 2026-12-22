@@ -10,3 +10,6 @@
 # Editor files
 .vscode/
 *.swp
+
+/test_crypto
+/test_kdf
