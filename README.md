@@ -10,12 +10,12 @@ user-space encrypted filesystem in C using Linux FUSE.
 - Backing directory resolution
 - Filesystem path translation and error handling
 - Passthrough filesystem operations
-
-## Roadmap
-
 - Transparent file encryption and decryption
 - AES-256-GCM authenticated encryption
 - Password-based key derivation
+
+## Roadmap
+
 - Tamper detection
 - Hash-chained forensic audit logging
 - Performance benchmarking
