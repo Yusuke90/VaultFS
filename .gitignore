@@ -13,3 +13,5 @@
 
 /test_crypto
 /test_kdf
+/test_vault
+*.gch
