@@ -1,5 +1,6 @@
 #include "vault.h"
 #include <openssl/crypto.h>
+#include "utils.h"
 
 
 int vault_init(VaultMetadata *metadata,const char *password,size_t password_len){
@@ -58,5 +59,49 @@ cleanup:
 int vault_lock(VaultContext *context){
     context->unlocked=0;
     OPENSSL_cleanse(context->dek,KEY_SIZE);
+    return 0;
+}
+
+int vault_serialize_metadata(const VaultMetadata *metadata,unsigned char *buffer){
+    if(metadata==NULL || buffer==NULL){
+        return -1;
+    }
+    memcpy(buffer,VAULT_MAGIC,4);
+    write_u32(buffer+4,VAULT_VERSION);
+    write_u64(buffer+8,SCRYPT_N);
+    write_u32(buffer+16,SCRYPT_R);
+    write_u32(buffer+20,SCRYPT_P);
+    memcpy(buffer+24,metadata->salt,SALT_SIZE);
+    memcpy(buffer+40,metadata->nonce,NONCE_SIZE);
+    memcpy(buffer+52,metadata->encrypted_dek,KEY_SIZE);
+    memcpy(buffer+84,metadata->tag,TAG_SIZE);
+    return 0;
+}
+
+int vault_deserialize_metadata(
+    const unsigned char *buffer,
+    size_t buffer_len,
+    VaultMetadata *metadata
+){
+    if(metadata==NULL || buffer==NULL){
+        return -1;
+    }
+    if(buffer_len!=VAULT_METADATA_SIZE){
+        return -1;
+    }
+    if(memcmp(buffer,VAULT_MAGIC,4)!=0){
+        return -1;
+    }
+    if(read_u32(buffer+4)!=VAULT_VERSION){
+        return -1;
+    }
+    if(read_u64(buffer+8)!=SCRYPT_N || read_u32(buffer+16)!=SCRYPT_R || read_u32(buffer+20)!=SCRYPT_P){
+        return -1;
+    }
+
+    memcpy(metadata->salt,buffer+24,SALT_SIZE);
+    memcpy(metadata->nonce,buffer+40,NONCE_SIZE);
+    memcpy(metadata->encrypted_dek,buffer+52,KEY_SIZE);
+    memcpy(metadata->tag,buffer+84,TAG_SIZE);
     return 0;
 }

@@ -3,7 +3,10 @@
 
 #include "crypto.h"
 #include <limits.h>
-
+#define VAULT_MAGIC "VLTF"
+#define VAULT_VERSION 1
+#define VAULT_METADATA_SIZE 100
+#include <string.h>
 typedef struct {
     unsigned char salt[SALT_SIZE];
     unsigned char nonce[NONCE_SIZE];
@@ -23,4 +26,10 @@ int vault_unlock(const VaultMetadata *metadata,
                  const char *password,
                  size_t password_len);
 int vault_lock(VaultContext *context);
+int vault_serialize_metadata(const VaultMetadata *metadata,unsigned char *buffer);
+int vault_deserialize_metadata(
+    const unsigned char *buffer,
+    size_t buffer_len,
+    VaultMetadata *metadata
+);
 #endif 
