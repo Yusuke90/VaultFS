@@ -25,10 +25,10 @@ user-space encrypted filesystem in C using Linux FUSE.
 - C
 - Linux
 - libfuse3
-- OpenSSL (planned)
+- OpenSSL
 - Make
 
 ## Status
 
-Under active development. Filesystem operations and
-encryption are not yet implemented.
+Under active development.
+
