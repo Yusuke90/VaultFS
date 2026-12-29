@@ -1,7 +1,9 @@
 #include "vault.h"
 #include <openssl/crypto.h>
 #include "utils.h"
-
+#include <unistd.h>
+#include <fcntl.h>
+#include <errno.h>
 
 int vault_init(VaultMetadata *metadata,const char *password,size_t password_len){
 
@@ -105,3 +107,99 @@ int vault_deserialize_metadata(
     memcpy(metadata->tag,buffer+84,TAG_SIZE);
     return 0;
 }
+
+int vault_save_metadata(
+    const char *path,
+    const VaultMetadata *metadata
+){
+    int result=-1;
+    if(path==NULL || metadata==NULL){
+        return -1;
+    }
+
+    unsigned char buffer[VAULT_METADATA_SIZE];
+
+    if(vault_serialize_metadata(metadata,buffer)!=0){
+        return -1;
+    }
+
+    int fd = open(path, O_WRONLY|O_CREAT|O_EXCL,0600);
+    if(fd==-1){
+        return -1;
+    }
+
+    size_t written=0;
+    while(written<VAULT_METADATA_SIZE){
+        ssize_t res=write(fd,buffer+written,VAULT_METADATA_SIZE-written);
+        if(res==-1 || res==0){
+            if(res==-1 && errno==EINTR){
+                continue;
+            }
+            goto cleanup;
+        }
+        written+=res;
+    }
+
+    if(fsync(fd)!=0){
+        goto cleanup;
+    }
+    result=0;
+cleanup:
+    if(close(fd)!=0){
+        result=-1;
+    }
+    if(result==-1){
+       unlink(path);
+    } 
+    return result;
+}
+
+int vault_load_metadata(
+    const char *path,
+    VaultMetadata *metadata
+){
+    int result=-1;
+    if(path==NULL || metadata==NULL){
+        return -1;
+    }
+    unsigned char buffer[VAULT_METADATA_SIZE];
+    int fd=open(path,O_RDONLY);
+    if(fd==-1){
+        return -1;
+    }
+    size_t red=0;
+    while(red<VAULT_METADATA_SIZE){
+        ssize_t res=read(fd,buffer+red,VAULT_METADATA_SIZE-red);
+        if(res==-1 || res==0){
+            if(res==-1 && errno==EINTR){
+                continue;
+            }
+            goto cleanup;
+        }
+        red+=res;
+    }
+    unsigned char extra;
+    ssize_t res;
+    do{
+        res=read(fd,&extra,1);
+    }while(res==-1 && errno==EINTR);
+
+    if(res!=0){
+        goto cleanup;
+    }
+    result=0;
+cleanup:
+    if(close(fd) != 0){
+        result = -1;
+    }
+
+    if(result == -1){
+        return -1;
+    }
+
+    return vault_deserialize_metadata(
+        buffer,
+        VAULT_METADATA_SIZE,
+        metadata
+    );
+}   

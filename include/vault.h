@@ -32,4 +32,14 @@ int vault_deserialize_metadata(
     size_t buffer_len,
     VaultMetadata *metadata
 );
+
+int vault_save_metadata(
+    const char *path,
+    const VaultMetadata *metadata
+);
+
+int vault_load_metadata(
+    const char *path,
+    VaultMetadata *metadata
+);  
 #endif 
