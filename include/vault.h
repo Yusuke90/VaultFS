@@ -20,6 +20,8 @@ typedef struct {
     int unlocked;
 } VaultContext;
 
+
+
 int vault_init(VaultMetadata *metadata, const char *password,size_t password_len);
 int vault_unlock(const VaultMetadata *metadata,
                  VaultContext *context,

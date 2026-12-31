@@ -12,6 +12,34 @@
 #include <dirent.h>
 #include <sys/stat.h>
 #include <fcntl.h>
+#include "vault.h" 
+
+static int vault_fullpath(char *fullpath, const char *path){
+    struct fuse_context *fctx = fuse_get_context();
+
+    if(fctx == NULL || fctx->private_data == NULL){
+        return -EIO;
+    }
+
+    VaultContext *context = fctx->private_data;
+
+    if(!context->unlocked){
+        return -EACCES;
+    }
+
+    int n = snprintf(fullpath, PATH_MAX, "%s%s",
+                     context->storage_path, path);
+
+    if(n < 0){
+        return -EIO;
+    }
+
+    if(n >= PATH_MAX){
+        return -ENAMETOOLONG;
+    }
+
+    return 0;
+}
 
 static int vault_getattr(const char *path,struct stat *stbuf,struct fuse_file_info *fi){
     (void) fi;
