@@ -1,17 +1,16 @@
-# Build artifacts
-/vaultfs
-/build/
-*.o
-
-# Runtime directories
-/storage/
+# Vault directories
+/myvault/
+/encrypted_vault/
 /mount/
+/storage/
+/wrongvault/
 
-# Editor files
-.vscode/
-*.swp
+# Compiled binaries
+/vaultfs
+/test_*
 
-/test_crypto
-/test_kdf
-/test_vault
-*.gch
+# Temporary test data
+/tests/temp/
+
+# Vault metadata
+metadata.bin
