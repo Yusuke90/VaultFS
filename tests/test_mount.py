@@ -24,6 +24,12 @@ directory = mount / folder
 back = vault / "data" / folder
 directory.mkdir()
 assert back.is_dir(), "Mount and backing vault do not match"
+long_name = directory / ("x" * min(255, os.pathconf(back, "PC_NAME_MAX")))
+long_name.write_bytes(b"A")
+assert long_name.read_bytes() == b"A"
+long_name.unlink()
+print("PASS long filename")
+
 note = directory / "note.txt"
 raw = back / note.name
 note.touch()

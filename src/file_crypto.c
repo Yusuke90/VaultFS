@@ -331,17 +331,16 @@ int write_encrypted_file(
 
     char temp_path[PATH_MAX];
 
-    int n = snprintf(
-        temp_path,
-        sizeof(temp_path),
-        "%s.tmp.XXXXXX",
-        path
-    );
-
-    if(n < 0 || (size_t)n >= sizeof(temp_path)){
+    /* Keep the temporary basename independent of the destination length. */
+    const char *slash = strrchr(path, '/');
+    size_t prefix = slash ? (size_t)(slash - path) + 1 : 0;
+    const char pattern[] = ".vfs-XXXXXX";
+    if(prefix > sizeof(temp_path) - sizeof(pattern)){
         free(encrypted);
         return -ENAMETOOLONG;
     }
+    memcpy(temp_path, path, prefix);
+    memcpy(temp_path + prefix, pattern, sizeof(pattern));
 
     int fd = mkostemp(temp_path, O_CLOEXEC);
 

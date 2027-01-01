@@ -27,52 +27,23 @@ int main(void){
     }
     
     int r2=vault_encrypt(plaintext,plaintext_len,key,nonce,ciphertext,tag);
-    if(r2==-1){
-        ERR_print_errors_fp(stderr);
+    if(r2 != plaintext_len){
+        fprintf(stderr, "Unexpected encryption result\n");
         return 1;
     }
-    printf("%s \n",plaintext);
-    for(int i=0;i<r2;i++){
-        printf("%02x",(unsigned int)ciphertext[i]);
+
+    int r3 = vault_decrypt(ciphertext, r2, key, nonce, tag, decrypted);
+    if(r3 != plaintext_len || memcmp(plaintext, decrypted, plaintext_len) != 0){
+        fprintf(stderr, "Decryption mismatch\n");
+        return 1;
     }
-    printf("\n");
-
-    for(int i=0;i<TAG_SIZE;i++){
-        printf("%02x",(unsigned int)tag[i]);
-    }
-    printf("\n");
-
-    printf("%d %d",plaintext_len,r2);
-
-    printf("\n");
+    puts("Round trip passed");
 
     ciphertext[0] ^= 0x01;
-
-    int r3=vault_decrypt(ciphertext,r2,key,nonce,tag,decrypted);
-    if(r3==-1){
-        ERR_print_errors_fp(stderr);
-        printf("tampered \n");
+    if(vault_decrypt(ciphertext, r2, key, nonce, tag, decrypted) != -1){
+        fprintf(stderr, "Modified ciphertext accepted\n");
         return 1;
     }
-    decrypted[r3]='\0';
-    printf("decrypted: %s \n",decrypted);
-    for(int i=0;i<r3;i++){
-        printf("%02x",(unsigned int)ciphertext[i]);
-    }
-    printf("\n");
-    for(int i=0;i<TAG_SIZE;i++){
-        printf("%02x",(unsigned int)tag[i]);
-    }
-    printf("\n");
-
-    printf("%d %d",r2,r3);
-    printf("\n");
-
-    if(r3 == plaintext_len &&
-   memcmp(plaintext, decrypted, plaintext_len) == 0){
-    printf("Decryption successful!\n");
-}
+    puts("Tamper rejection passed");
     return 0;
-        
-    
 }

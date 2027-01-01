@@ -140,17 +140,20 @@ static int handle_mount(int argc, char *argv[]){
 
     OPENSSL_cleanse(password,sizeof(password));
     if(realpath(data_path,context.storage_path)==NULL){
-        perror("Failed to resolve data directory");;
+        perror("Failed to resolve data directory");
         goto cleanup;
     }
 
-    argc -= 2;
-
-    for(int i = 1; i <= argc; i++){
-        argv[i] = argv[i + 2];
+    /* Whole-file updates must run one request at a time. */
+    int out = 1;
+    argv[out++] = "-s";
+    argv[out++] = argv[3];
+    for(int i = 4; i < argc; ++i){
+        if(strcmp(argv[i], "-s") != 0)
+            argv[out++] = argv[i];
     }
-
-    result = fuse_main(argc, argv, &vault_operations, &context);
+    argv[out] = NULL;
+    result = fuse_main(out, argv, &vault_operations, &context);
 cleanup:
     OPENSSL_cleanse(password, sizeof(password));
     vault_lock(&context);

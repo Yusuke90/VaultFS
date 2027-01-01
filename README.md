@@ -28,7 +28,7 @@ mkdir -p "$HOME/vaultfs-mount"
 ./vaultfs mount "$HOME/vaultfs-demo" "$HOME/vaultfs-mount" -f -s
 ```
 
-Choose a password at initialization and enter it again to mount. Leave this terminal running. The `-f` flag keeps VaultFS in the foreground. **Always use `-s`** so only one request modifies a file at a time.
+Choose a password at initialization and enter it again to mount. Leave this terminal running. The `-f` flag keeps VaultFS in the foreground. VaultFS automatically supplies `-s` to process one request at a time. Passing it explicitly also works.
 
 ### Compare the two views
 
@@ -142,6 +142,6 @@ For a separate persistence check, unmount, try a wrong password, then remount wi
 
 ## Roadmap
 
-- Enforce single-threaded operation in the CLI and extend failure-recovery tests.
+- Extend failure-recovery tests.
 - Benchmark whole-file I/O and explore authenticated block-level storage.
 - Investigate hash-chained audit logging and rollback detection.
